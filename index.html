@@ -2582,7 +2582,7 @@
     }
 
     window.onload = function() {
-        document.getElementById('inv-date').valueAsDate = new Date();
+        document.getElementById('inv-date').value = todayLocal();
         initProvinceSelectors();
         initReportMonthSelector();
         migrateOldConfig();
@@ -2894,9 +2894,23 @@
         sel.innerHTML = sortedYears.map(y => `<option value="${y}" ${y === prev ? 'selected' : ''}>ឆ្នាំ ${y}</option>`).join('');
     }
 
+    // Local (Cambodia) date; valueAsDate would give the UTC date
+    function todayLocal() {
+        const d = new Date();
+        return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+    }
+
+    // Renumber when the date moves to another year; saved invoices keep their number
+    document.getElementById('inv-date').addEventListener('change', function () {
+        const no = document.getElementById('inv-no').innerText;
+        if (!this.value || no.split('-')[1] === this.value.slice(0, 4)) return;
+        if (getDB().some(o => o.id === no)) return;
+        generateInvNo();
+    });
+
     function generateInvNo() {
         const db = getDB();
-        const year = String(new Date().getFullYear());
+        const year = (document.getElementById('inv-date').value || todayLocal()).slice(0, 4);
         let maxNum = 0;
         db.forEach(item => {
             const parts = (item.id || '').split('-');
@@ -3838,7 +3852,7 @@ const saveInvoice = saveInv;
         document.getElementById('discount').value = '0';
         document.getElementById('deposit-amount').value = '0';
         document.getElementById('pay-status').value = 'បានទូទាត់';
-        document.getElementById('inv-date').valueAsDate = new Date();
+        document.getElementById('inv-date').value = todayLocal();
         document.getElementById('items-body').innerHTML = '';
         addRow();
         generateInvNo();
@@ -3940,8 +3954,8 @@ const saveInvoice = saveInv;
 
     function duplicateOrder(id) {
         editOrder(id);
+        document.getElementById('inv-date').value = todayLocal();
         generateInvNo();
-        document.getElementById('inv-date').valueAsDate = new Date();
         document.getElementById('deposit-amount').value = 0;
         updatePurchaseCountBadge();
         calc();
